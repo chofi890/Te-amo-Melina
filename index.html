@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TWICE QUEST: Encuentra a tu Bias — Te amo, mi churus</title>
+  <style>
+    :root{
+      --bg: #fff7fb;
+      --panel: #fff;
+      --accent: #ff8db1;
+      --accent-2: #b6a2ff;
+      --muted: #6b6b6b;
+      --glass: rgba(255,255,255,0.7);
+      --radius: 16px;
+      --font-main: 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:var(--font-main);background:linear-gradient(180deg,var(--bg),#fff);color:#222;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+    .app{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+    .card{width:980px;max-width:100%;background:var(--glass);backdrop-filter:blur(6px);border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,0.08);overflow:hidden}
+    header{display:flex;align-items:center;justify-content:space-between;padding:20px 28px}
+    h1{margin:0;font-size:24px;color:var(--accent);letter-spacing:1px}
+    .small{color:var(--muted);font-size:13px}
+
+    .screen{padding:20px 28px;display:none;min-height:420px}
+    .screen.active{display:block}
+
+    .btn{display:inline-block;padding:10px 18px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;box-shadow:0 6px 14px rgba(255,141,177,0.24);transition:transform 0.2s;touch-action:manipulation;}
+    .btn:active{transform:scale(0.95);}
+    .btn.ghost{background:transparent;color:var(--accent);border:2px solid rgba(255,141,177,0.15)}
+
+    .home-center{text-align:center;padding:40px}
+    .title-big{font-size:40px;margin:14px 0}
+    .subtitle{color:var(--muted);margin-bottom:18px}
+
+    .game-area{background:linear-gradient(90deg,#fff 0%, #fff 50%);border-radius:12px;padding:14px;display:flex;gap:14px;align-items:flex-start}
+    .left, .right{flex:1}
+
+    /* Maze canvas styling */
+    #maze{width:100%;height:420px;background:linear-gradient(135deg,#fff,#fff7ff);border-radius:12px;border:2px dashed rgba(0,0,0,0.04);display:block}
+    .controls{margin-top:12px;color:var(--muted);font-size:13px}
+
+    /* Controles táctiles para móvil */
+    .touch-controls{display:none;margin-top:16px;flex-direction:column;align-items:center;gap:8px;}
+    .touch-row{display:flex;gap:12px;}
+    .touch-btn{width:70px;height:70px;border-radius:12px;background:rgba(255,255,255,0.9);border:2px solid rgba(255,141,177,0.3);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:bold;cursor:pointer;user-select:none;touch-action:manipulation;box-shadow:0 4px 8px rgba(0,0,0,0.1);transition:all 0.1s;}
+    .touch-btn:active{background:rgba(255,141,177,0.2);transform:scale(0.95);}
+
+    .popup{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);padding:18px 22px;border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,0.18);display:none;z-index:60;width:90%;max-width:320px;}
+    .popup.show{display:block}
+
+    .level2-stage{position:relative;height:420px;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#fff8fb,#fffefc);display:flex;align-items:center;justify-content:center}
+    .player{width:46px;height:46px;border-radius:10px;background:linear-gradient(180deg,#ffedf6,#ffd8eb);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;box-shadow:0 8px 20px rgba(255,141,177,0.12);position:absolute;transition:all 0.1s;}
+    .heart{position:absolute;width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;transition:transform 0.2s;}
+    .heart:active{transform:scale(0.9);}
+
+    .ddr-stage{position:relative;height:420px;border-radius:12px;background:linear-gradient(180deg,#fbfff8,#f7fffd);display:flex;flex-direction:column;align-items:center;padding:12px}
+    .hitzone{position:relative;width:320px;height:90px;border-radius:12px;border:2px dashed rgba(0,0,0,0.06);display:flex;align-items:center;justify-content:space-around;margin-top:auto}
+
+    .arrow{width:70px;height:70px;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+
+    .note{position:absolute;width:70px;height:70px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 8px 18px rgba(0,0,0,0.08);transition:top 0.05s linear;}
+
+    .final-stage{height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#fff7fb,#f6f0ff)}
+    .circle-bias{width:140px;height:140px;border-radius:50%;background:linear-gradient(180deg,#fff,#ffeef6);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,0.08);animation:pulse 2s infinite;}
+    
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    /* Media queries para móvil */
+    @media(max-width:760px){
+      header{padding:14px;flex-direction:column;align-items:flex-start;gap:8px;}
+      .game-area{flex-direction:column}
+      .left,.right{width:100%}
+      #maze{height:300px}
+      .level2-stage,.ddr-stage,.final-stage{height:300px}
+      .home-center{padding:20px;}
+      .title-big{font-size:32px;}
+      .hitzone{width:280px;}
+      .arrow{width:60px;height:60px;}
+      .note{width:60px;height:60px;}
+      .touch-controls{display:flex;}
+      .controls{text-align:center;}
+    }
+    
+    @media(max-width:480px){
+      .card{border-radius:12px;}
+      .screen{padding:16px;}
+      .hitzone{width:100%;max-width:280px;}
+      .arrow{width:50px;height:50px;font-size:20px;}
+      .note{width:50px;height:50px;font-size:18px;}
+      .touch-btn{width:60px;height:60px;font-size:20px;}
+    }
+    
+    /* Indicador de sonido */
+    .sound-toggle{position:fixed;bottom:20px;right:20px;background:var(--accent);color:white;border:none;border-radius:50%;width:50px;height:50px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,0.2);font-size:20px;}
+    .sound-toggle:active{transform:scale(0.9);}
+  </style>
+</head>
+<body>
+  <!-- Botón de control de sonido -->
+  <button class="sound-toggle" id="soundToggle">🔊</button>
+  
+  <div class="app">
+    <div class="card">
+      <header>
+        <h1>TWICE QUEST</h1>
+        <div class="small">Hecho con mucho cariño por tu novia 💖<span id="author">Sophie</span> · Para mi novia 💖</div>
+      </header>
+
+      <section id="home" class="screen active">
+        <div class="home-center">
+          <div class="title-big">Encuentra a tu Bias</div>
+          <div class="subtitle">Un mini juego romántico inspirado en TWICE — fácil, cute y Hecho para ti</div>
+          <div style="margin-top:20px">
+            <button class="btn" id="startBtn">JUGAR</button>
+            <button class="btn ghost" id="creditsBtn">CRÉDITOS</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="level1" class="screen">
+        <div class="game-area">
+          <div class="left">
+            <canvas id="maze"></canvas>
+            <div class="controls">Usa flechas o WASD para moverte. Llega a la salida rosa.</div>
+            
+            <!-- Controles táctiles para móvil -->
+            <div class="touch-controls" id="mazeTouchControls">
+              <div class="touch-row">
+                <div class="touch-btn" data-direction="up">↑</div>
+              </div>
+              <div class="touch-row">
+                <div class="touch-btn" data-direction="left">←</div>
+                <div class="touch-btn" data-direction="down">↓</div>
+                <div class="touch-btn" data-direction="right">→</div>
+              </div>
+            </div>
+          </div>
+          <div class="right">
+            <div style="padding:16px;background:var(--panel);border-radius:12px">
+              <h3 style="margin-top:0;color:var(--accent)">Nivel 1 — Cheer Up Maze</h3>
+              <p class="small">Encuentra la salida. Si te pierdes, pulsa "Reiniciar".</p>
+              <div style="margin-top:12px">
+                <button class="btn" id="resetMaze">Reiniciar</button>
+                <button class="btn ghost" id="nextTo2">Siguiente Nivel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="level2" class="screen">
+        <div class="game-area">
+          <div class="left level2-stage" id="stage2"></div>
+          <div class="right">
+            <div style="padding:16px;background:var(--panel);border-radius:12px">
+              <h3 style="margin-top:0;color:var(--accent)">Nivel 2 — Feel Special Hearts</h3>
+              <p class="small">Toca los 3 corazones para leer mensajes.</p>
+              
+              <!-- Controles táctiles para móvil -->
+              <div class="touch-controls" id="level2TouchControls" style="margin-top:16px;">
+                <div class="touch-row">
+                  <div class="touch-btn" data-direction="up">↑</div>
+                </div>
+                <div class="touch-row">
+                  <div class="touch-btn" data-direction="left">←</div>
+                  <div class="touch-btn" data-direction="down">↓</div>
+                  <div class="touch-btn" data-direction="right">→</div>
+                </div>
+              </div>
+              
+              <div style="margin-top:12px">
+                <button class="btn ghost" id="nextTo3">Siguiente Nivel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="level3" class="screen">
+        <div class="game-area">
+          <div class="left ddr-stage" id="ddrStage">
+            <div style="font-weight:700;color:var(--muted);margin-bottom:6px">Presiona las flechas cuando las notas entren en la zona</div>
+            <div class="hitzone" id="hitzone">
+              <div class="arrow">←</div>
+              <div class="arrow">↑</div>
+              <div class="arrow">↓</div>
+              <div class="arrow">→</div>
+            </div>
+            <div style="height:8px"></div>
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <div class="small">Aciertos: <span id="hits">0</span></div>
+              <div class="small">Intentos: <span id="tries">0</span></div>
+            </div>
+            
+            <!-- Controles táctiles para DDR en móvil -->
+            <div class="touch-controls" id="ddrTouchControls" style="margin-top:20px;">
+              <div class="touch-row">
+                <div class="touch-btn" data-key="ArrowLeft">←</div>
+                <div class="touch-btn" data-key="ArrowUp">↑</div>
+                <div class="touch-btn" data-key="ArrowDown">↓</div>
+                <div class="touch-btn" data-key="ArrowRight">→</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="right">
+            <div style="padding:16px;background:var(--panel);border-radius:12px">
+              <h3 style="margin-top:0;color:var(--accent)">Nivel 3 — Dance the Night Away</h3>
+              <p class="small">Necesitas 6 aciertos para ganar. Presiona ← ↑ ↓ →</p>
+              <div style="margin-top:12px">
+                <button class="btn" id="startDDR">Empezar</button>
+                <button class="btn ghost" id="finishToFinal">Final</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="final" class="screen">
+        <div class="final-stage">
+          <div class="circle-bias" id="biasSpot">Bias</div>
+          <div style="margin-top:16px;text-align:center;max-width:640px">
+            <div style="font-weight:700;font-size:18px;margin-bottom:8px">Después de todo este viaje… encontraste a tu bias</div>
+            <div class="small">Pero recuerda algo importante:</div>
+            <div style="margin-top:12px;font-size:16px;color:var(--muted)">"Mi bias siempre vas a ser tú. Gracias por hacer mi vida más bonita ✨ — De <span id="author2">Sophie</span>"</div>
+            <div style="margin-top:18px"><button class="btn" id="endBtn">Fin</button></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="popup" id="popup"><div id="popupText"></div><div style="text-align:right;margin-top:12px"><button class="btn" id="popupOk">OK</button></div></div>
+
+    </div>
+  </div>
+
+  <script>
+    /* CONFIG */
+    const CONFIG = {
+      author: 'Sophie',
+      messages: [
+        'Cuando tú estás conmigo, I feel special ✨',
+        'Me haces brillar incluso en mis días difíciles 💖',
+        'Gracias por ser la luz más bonita que conozco 💕'
+      ],
+      finalMessage: 'Mi bias siempre vas a ser tú. Gracias por hacer mi vida más bonita ✨ — De Sophie'
+    };
+    document.getElementById('author').textContent = CONFIG.author;
+    document.getElementById('author2').textContent = CONFIG.author;
+
+    /* SISTEMA DE SONIDO */
+    const SoundSystem = {
+      enabled: true,
+      sounds: {},
+      
+      init: function() {
+        // Crear sonidos usando el AudioContext API para compatibilidad
+        try {
+          const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+          
+          // Sonido de movimiento
+          this.createMoveSound(audioContext);
+          
+          // Sonido de éxito
+          this.createSuccessSound(audioContext);
+          
+          // Sonido de corazón
+          this.createHeartSound(audioContext);
+          
+          // Sonido de popup
+          this.createPopupSound(audioContext);
+          
+          // Sonido de error
+          this.createErrorSound(audioContext);
+          
+          // Sonido de victoria
+          this.createWinSound(audioContext);
+          
+          console.log('Sistema de sonido inicializado');
+        } catch (e) {
+          console.log('AudioContext no disponible, desactivando sonidos');
+          this.enabled = false;
+          document.getElementById('soundToggle').style.display = 'none';
+        }
+      },
+      
+      createMoveSound: function(ctx) {
+        const oscillator = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        
+        oscillator.frequency.value = 523.25; // Do
+        oscillator.type = 'sine';
+        
+        gainNode.gain.setValueAtTime(0.1, ctx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+        
+        oscillator.start(ctx.currentTime);
+        oscillator.stop(ctx.currentTime + 0.1);
+        
+        this.sounds.move = { ctx, oscillator, gainNode };
+      },
+      
+      createSuccessSound: function(ctx) {
+        const oscillator = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        
+        oscillator.frequency.value = 659.25; // Mi
+        oscillator.type = 'sine';
+        
+        gainNode.gain.setValueAtTime(0.2, ctx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+        
+        oscillator.start(ctx.currentTime);
+        oscillator.stop(ctx.currentTime + 0.3);
+        
+        this.sounds.success = { ctx, oscillator, gainNode };
+      },
+      
+      createHeartSound: function(ctx) {
+        const oscillator = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        
+        oscillator.frequency.value = 392.00; // Sol
+        oscillator.type = 'sine';
+        
+        gainNode.gain.setValueAtTime(0.15, ctx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+        
+        oscillator.start(ctx.currentTime);
+        oscillator.stop(ctx.currentTime + 0.2);
+        
+        this.sounds.heart = { ctx, oscillator, gainNode };
+      },
+      
+      createPopupSound: function(ctx) {
+        const oscillator = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        
+        oscillator.frequency.value = 440.00; // La
+        oscillator.type = 'triangle';
+        
+        gainNode.gain.setValueAtTime(0.1, ctx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+        
+        oscillator.start(ctx.currentTime);
+        oscillator.stop(ctx.currentTime + 0.15);
+        
+        this.sounds.popup = { ctx, oscillator, gainNode };
+      },
+      
+      createErrorSound: function(ctx) {
+        const oscillator = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        
+        oscillator.frequency.value = 220.00; // La bajo
+        oscillator.type = 'sawtooth';
+        
+        gainNode.gain.setValueAtTime(0.1, ctx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+        
+        oscillator.start(ctx.currentTime);
+        oscillator.stop(ctx.currentTime + 0.2);
+        
+        this.sounds.error = { ctx, oscillator, gainNode };
+      },
+      
+      createWinSound: function(ctx) {
+        // Crear una secuencia de notas para victoria
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // Do, Mi, Sol, Do alto
+        let currentTime = ctx.currentTime;
+        
+        notes.forEach((freq, index) => {
+          setTimeout(() => {
+            const oscillator = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(ctx.destination);
+            
+            oscillator.frequency.value = freq;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.15, ctx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+            
+            oscillator.start(ctx.currentTime);
+            oscillator.stop(ctx.currentTime + 0.2);
+          }, index * 150);
+        });
+        
+        this.sounds.win = { ctx };
+      },
+      
+      play: function(soundName) {
+        if (!this.enabled) return;
+        
+        try {
+          // Para sonidos simples, recreamos cada vez
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          
+          if (soundName === 'move') {
+            this.createMoveSound(ctx);
+          } else if (soundName === 'success') {
+            this.createSuccessSound(ctx);
+          } else if (soundName === 'heart') {
+            this.createHeartSound(ctx);
+          } else if (soundName === 'popup') {
+            this.createPopupSound(ctx);
+          } else if (soundName === 'error') {
+            this.createErrorSound(ctx);
+          } else if (soundName === 'win') {
+            this.createWinSound(ctx);
+          }
+        } catch (e) {
+          console.log('Error reproduciendo sonido:', soundName);
+        }
+      },
+      
+      toggle: function() {
+        this.enabled = !this.enabled;
+        const toggleBtn = document.getElementById('soundToggle');
+        toggleBtn.textContent = this.enabled ? '🔊' : '🔇';
+        return this.enabled;
+      }
+    };
+
+    // Inicializar sistema de sonido
+    SoundSystem.init();
+
+    // Botón de toggle de sonido
+    document.getElementById('soundToggle').addEventListener('click', () => {
+      SoundSystem.toggle();
+    });
+
+    /* Navegación */
+    function show(id){ 
+      document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); 
+      document.getElementById(id).classList.add('active'); 
+      window.scrollTo({top:0,behavior:'smooth'}); 
+      SoundSystem.play('popup');
+    }
+    
+    document.getElementById('startBtn').addEventListener('click', ()=>{ 
+      initMaze(); 
+      show('level1'); 
+    });
+    
+    document.getElementById('creditsBtn').addEventListener('click', ()=>{ 
+      SoundSystem.play('popup');
+      alert('Hecho con amor por ' + CONFIG.author + ' — para mi novia 💖') 
+    });
+    
+    document.getElementById('nextTo2').addEventListener('click', ()=>{ 
+      SoundSystem.play('success');
+      show('level2'); 
+      initLevel2(); 
+    });
+    
+    document.getElementById('nextTo3').addEventListener('click', ()=>{ 
+      SoundSystem.play('success');
+      show('level3'); 
+    });
+    
+    document.getElementById('finishToFinal').addEventListener('click', ()=>{ 
+      SoundSystem.play('success');
+      stopDDR(); 
+      show('final'); 
+    });
+    
+    document.getElementById('endBtn').addEventListener('click', ()=>{ 
+      SoundSystem.play('win');
+      show('home'); 
+    });
+
+    /* POPUP */
+    const popup = document.getElementById('popup'); 
+    const popupText = document.getElementById('popupText'); 
+    document.getElementById('popupOk').addEventListener('click', ()=> {
+      SoundSystem.play('popup');
+      popup.classList.remove('show');
+    });
+    
+    function showPopup(text){ 
+      SoundSystem.play('popup');
+      popupText.textContent = text; 
+      popup.classList.add('show'); 
+    }
+
+    /* ===== NIVEL 1: MAZE FUNCIONAL ===== */
+    const canvas = document.getElementById('maze'); 
+    const ctx = canvas.getContext('2d');
+    let cols, rows, cellSize = 40; 
+    let mazeGrid, player, exitCell;
+
+    function deviceScaleReset(){ 
+      const dpr = window.devicePixelRatio || 1;
+      const styleW = canvas.clientWidth; 
+      const styleH = canvas.clientHeight;
+      canvas.width = Math.floor(styleW * dpr);
+      canvas.height = Math.floor(styleH * dpr);
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.scale(dpr, dpr);
+    }
+
+    function initMaze(){
+      canvas.style.width = '100%'; 
+      canvas.style.height = '420px';
+      deviceScaleReset();
+      const w = canvas.clientWidth; 
+      const h = canvas.clientHeight;
+      cellSize = Math.max(28, Math.floor(w / 16));
+      cols = Math.max(8, Math.floor(w / cellSize)); 
+      rows = Math.max(6, Math.floor(h / cellSize));
+      
+      mazeGrid = Array.from({length:rows}, ()=>Array(cols).fill(1));
+      let x=1,y=1; 
+      mazeGrid[y][x]=0; 
+      exitCell = {x:cols-2,y:rows-2};
+      
+      while(!(x===exitCell.x && y===exitCell.y)){
+        const dirs = [];
+        if(x < exitCell.x) dirs.push([1,0]);
+        if(x > exitCell.x) dirs.push([-1,0]);
+        if(y < exitCell.y) dirs.push([0,1]);
+        if(y > exitCell.y) dirs.push([0,-1]);
+        
+        const extra = [[1,0],[-1,0],[0,1],[0,-1]];
+        if(Math.random() < 0.4) dirs.push(extra[Math.floor(Math.random()*4)]);
+        
+        const [dx,dy] = dirs[Math.floor(Math.random()*dirs.length)];
+        x = Math.max(1, Math.min(cols-2, x+dx)); 
+        y = Math.max(1, Math.min(rows-2, y+dy));
+        mazeGrid[y][x] = 0;
+      }
+      
+      for(let i=1;i<rows-1;i++){
+        for(let j=1;j<cols-1;j++){
+          if(mazeGrid[i][j]===0) continue;
+          if(Math.random() < 0.65) mazeGrid[i][j] = 0; 
+          else mazeGrid[i][j]=1;
+        }
+      }
+      
+      mazeGrid[1][1]=0; 
+      mazeGrid[exitCell.y][exitCell.x]=0;
+      player = {x:1,y:1};
+      drawMaze();
+    }
+
+    function drawMaze(){
+      ctx.clearRect(0,0,canvas.clientWidth, canvas.clientHeight);
+      const pad = 8;
+      
+      for(let y=0;y<rows;y++){
+        for(let x=0;x<cols;x++){
+          const px = x*cellSize + pad; 
+          const py = y*cellSize + pad;
+          if(mazeGrid[y][x]===1){ 
+            ctx.fillStyle = '#f6d7e6'; 
+            ctx.fillRect(px,py,cellSize-4,cellSize-4); 
+          }
+        }
+      }
+      
+      // salida
+      ctx.fillStyle = '#ffd0e6'; 
+      ctx.fillRect(exitCell.x*cellSize+pad+6, exitCell.y*cellSize+pad+6, cellSize-16, cellSize-16);
+      
+      // jugador
+      ctx.fillStyle = '#ff8db1'; 
+      ctx.fillRect(player.x*cellSize+pad+8, player.y*cellSize+pad+8, cellSize-24, cellSize-24);
+      
+      // texto
+      ctx.fillStyle = '#6b6b6b'; 
+      ctx.font='12px Arial'; 
+      ctx.fillText('Salida', exitCell.x*cellSize+pad, exitCell.y*cellSize+pad-6);
+    }
+
+    function movePlayer(dx,dy){
+      const nx = player.x + dx; 
+      const ny = player.y + dy;
+      if(nx<0||ny<0||nx>=cols||ny>=rows) return;
+      if(mazeGrid[ny][nx]===1) {
+        SoundSystem.play('error');
+        return;
+      }
+      
+      player.x = nx; 
+      player.y = ny; 
+      SoundSystem.play('move');
+      drawMaze();
+      
+      if(player.x===exitCell.x && player.y===exitCell.y){ 
+        SoundSystem.play('win');
+        showPopup('Good job! Very Very Very Good Job ✨'); 
+      }
+    }
+
+    // Teclado para laberinto
+    function mazeKeyHandler(e){ 
+      if(!document.getElementById('level1').classList.contains('active')) return; 
+      const k=e.key; 
+      if(k==='ArrowUp' || k==='w' || k==='W') movePlayer(0,-1); 
+      if(k==='ArrowDown' || k==='s' || k==='S') movePlayer(0,1); 
+      if(k==='ArrowLeft' || k==='a' || k==='A') movePlayer(-1,0); 
+      if(k==='ArrowRight' || k==='d' || k==='D') movePlayer(1,0); 
+    }
+    
+    window.addEventListener('keydown', mazeKeyHandler);
+    
+    // Controles táctiles para laberinto
+    const mazeTouchControls = document.getElementById('mazeTouchControls');
+    if (mazeTouchControls) {
+      mazeTouchControls.addEventListener('click', (e) => {
+        if (!e.target.classList.contains('touch-btn')) return;
+        
+        const direction = e.target.dataset.direction;
+        switch(direction) {
+          case 'up': movePlayer(0, -1); break;
+          case 'down': movePlayer(0, 1); break;
+          case 'left': movePlayer(-1, 0); break;
+          case 'right': movePlayer(1, 0); break;
+        }
+      });
+    }
+    
+    document.getElementById('resetMaze').addEventListener('click', ()=>{ 
+      SoundSystem.play('popup');
+      initMaze(); 
+    });
+    
+    window.addEventListener('resize', ()=>{ 
+      deviceScaleReset(); 
+      drawMaze(); 
+    });
+
+    /* ===== NIVEL 2 ===== */
+    let level2 = {playerEl:null, hearts:[], collected:0, keyHandler:null};
+    
+    function initLevel2(){
+      const stage = document.getElementById('stage2'); 
+      stage.innerHTML = '';
+      level2.collected = 0;
+      
+      const p = document.createElement('div'); 
+      p.className='player'; 
+      p.style.left = '48%'; 
+      p.style.top='80%'; 
+      p.textContent='U'; 
+      stage.appendChild(p); 
+      level2.playerEl = p;
+      
+      level2.hearts = [];
+      for(let i=0;i<3;i++){
+        const h = document.createElement('div'); 
+        h.className='heart'; 
+        h.style.background = i%2? 'radial-gradient(circle,#fff6fa,#ffd6ea)' : 'radial-gradient(circle,#fff8ef,#ffe2e8)'; 
+        h.style.left = (12 + Math.random()*76)+'%'; 
+        h.style.top = (10 + Math.random()*70)+'%'; 
+        h.textContent='❤'; 
+        h.dataset.index = i; 
+        
+        // Click directo en corazones para móvil
+        h.addEventListener('click', function() {
+          const idx = parseInt(this.dataset.index);
+          const msg = CONFIG.messages[idx] || 'Te quiero'; 
+          showPopup(msg);
+          SoundSystem.play('heart');
+          this.remove(); 
+          level2.hearts[idx]=null; 
+          level2.collected++;
+          
+          if(level2.collected>=3){ 
+            SoundSystem.play('win');
+            showPopup('Has hecho brillar todo ✨ Estás muy cerca de encontrar a tu bias…'); 
+          }
+        });
+        
+        stage.appendChild(h); 
+        level2.hearts.push(h);
+      }
+      
+      let px=48, py=80;
+      
+      function updatePos(){ 
+        level2.playerEl.style.left = px+'%'; 
+        level2.playerEl.style.top = py+'%'; 
+        checkCollisions(); 
+      }
+      
+      function checkCollisions(){
+        level2.hearts.forEach((h,idx)=>{
+          if(!h) return;
+          const hr = h.getBoundingClientRect(); 
+          const pl = level2.playerEl.getBoundingClientRect();
+          if(Math.abs(hr.x - pl.x) < 48 && Math.abs(hr.y - pl.y) < 48){
+            const msg = CONFIG.messages[idx] || 'Te quiero'; 
+            showPopup(msg);
+            SoundSystem.play('heart');
+            h.remove(); 
+            level2.hearts[idx]=null; 
+            level2.collected++;
+            
+            if(level2.collected>=3){ 
+              SoundSystem.play('win');
+              showPopup('Has hecho brillar todo ✨ Estás muy cerca de encontrar a tu bias…'); 
+            }
+          }
+        });
+      }
+      
+      level2.keyHandler = function(e){ 
+        if(!document.getElementById('level2').classList.contains('active')) return; 
+        const step=4; 
+        if(e.key==='ArrowLeft'||e.key==='a') { 
+          px = Math.max(2,px-step); 
+          updatePos(); 
+          SoundSystem.play('move');
+        } 
+        if(e.key==='ArrowRight'||e.key==='d'){ 
+          px = Math.min(92,px+step); 
+          updatePos(); 
+          SoundSystem.play('move');
+        } 
+        if(e.key==='ArrowUp'||e.key==='w'){ 
+          py = Math.max(2,py-step); 
+          updatePos(); 
+          SoundSystem.play('move');
+        } 
+        if(e.key==='ArrowDown'||e.key==='s'){ 
+          py = Math.min(92,py+step); 
+          updatePos(); 
+          SoundSystem.play('move');
+        } 
+      };
+      
+      window.addEventListener('keydown', level2.keyHandler);
+      
+      // Controles táctiles para nivel 2
+      const level2TouchControls = document.getElementById('level2TouchControls');
+      if (level2TouchControls) {
+        level2TouchControls.addEventListener('click', (e) => {
+          if (!e.target.classList.contains('touch-btn')) return;
+          
+          const direction = e.target.dataset.direction;
+          const step = 4;
+          SoundSystem.play('move');
+          
+          switch(direction) {
+            case 'up': py = Math.max(2, py-step); break;
+            case 'down': py = Math.min(92, py+step); break;
+            case 'left': px = Math.max(2, px-step); break;
+            case 'right': px = Math.min(92, px+step); break;
+          }
+          
+          updatePos();
+        });
+      }
+      
+      // limpiar al navegar
+      document.getElementById('nextTo3').addEventListener('click', ()=>{ 
+        window.removeEventListener('keydown', level2.keyHandler); 
+      });
+    }
+
+    /* ===== NIVEL 3: DDR FUNCIONAL ===== */
+    const ddr = {running:false, hits:0, tries:0, notes:[], spawnInterval:null, lastTime:0, animReq:null};
+    const keyMap = {'ArrowLeft':0,'ArrowUp':1,'ArrowDown':2,'ArrowRight':3};
+
+    function startDDR(){
+      if(ddr.running) return; 
+      ddr.running=true; 
+      ddr.hits=0; 
+      ddr.tries=0; 
+      ddr.notes=[]; 
+      document.getElementById('hits').textContent='0'; 
+      document.getElementById('tries').textContent='0';
+      
+      const stage = document.getElementById('ddrStage'); 
+      const hitzone = document.getElementById('hitzone');
+      const stageRect = stage.getBoundingClientRect(); 
+      const hzRect = hitzone.getBoundingClientRect();
+      const cols = 4; 
+      const laneWidth = hzRect.width / cols; 
+      const startY = -90; 
+      const speed = 220;
+
+      // spawn notes
+      ddr.spawnInterval = setInterval(()=>{
+        const lane = Math.floor(Math.random()*4);
+        const note = {
+          lane:lane, 
+          x: (hzRect.left + lane*laneWidth +  (laneWidth - 70)/2) - stageRect.left, 
+          y: startY, 
+          el: null, 
+          key: Object.keys(keyMap)[lane] 
+        };
+        
+        const el = document.createElement('div'); 
+        el.className='note'; 
+        el.textContent = ['←','↑','↓','→'][lane]; 
+        el.style.left = note.x + 'px'; 
+        el.style.top = note.y + 'px'; 
+        stage.appendChild(el); 
+        note.el = el; 
+        ddr.notes.push(note);
+      },700);
+
+      ddr.lastTime = performance.now();
+      
+      function loop(now){
+        const dt = (now - ddr.lastTime) / 1000; 
+        ddr.lastTime = now;
+        
+        // move notes
+        for(let i=ddr.notes.length-1;i>=0;i--){
+          const n = ddr.notes[i]; 
+          n.y += speed * dt; 
+          if(n.el) n.el.style.top = n.y + 'px';
+          
+          // if past stage bottom remove
+          if(n.y > stage.clientHeight + 120){ 
+            if(n.el) n.el.remove(); 
+            ddr.notes.splice(i,1); 
+          }
+        }
+        ddr.animReq = requestAnimationFrame(loop);
+      }
+      
+      ddr.animReq = requestAnimationFrame(loop);
+
+      function keyHandler(e){ 
+        if(!ddr.running) return; 
+        if(!Object.keys(keyMap).includes(e.key)) return; 
+        
+        ddr.tries++; 
+        document.getElementById('tries').textContent = ddr.tries;
+        
+        // check notes close to hit zone
+        const hzTop = hzRect.top - stageRect.top; 
+        const hzBottom = hzTop + hzRect.height;
+        let hit=false;
+        
+        for(let i=0;i<ddr.notes.length;i++){
+          const n = ddr.notes[i]; 
+          const noteCenter = n.y + 35;
+          
+          if(noteCenter >= (hzTop + 10) && noteCenter <= (hzBottom - 10) && keyMap[e.key] === n.lane){
+            // hit
+            if(n.el) n.el.remove(); 
+            ddr.notes.splice(i,1); 
+            hit=true; 
+            break;
+          }
+        }
+        
+        if(hit){ 
+          ddr.hits++; 
+          document.getElementById('hits').textContent = ddr.hits; 
+          SoundSystem.play('success');
+          showHearts(); 
+        } else {
+          SoundSystem.play('error');
+        }
+        
+        if(ddr.hits >= 6){ 
+          SoundSystem.play('win');
+          showPopup('Lo hiciste increíble. Ahora… llegó el momento de encontrar a tu bias 💖'); 
+          stopDDR(); 
+        }
+      }
+
+      window.addEventListener('keydown', keyHandler);
+      ddr._keyHandler = keyHandler;
+      
+      // Controles táctiles para DDR
+      const ddrTouchControls = document.getElementById('ddrTouchControls');
+      if (ddrTouchControls) {
+        ddrTouchControls.addEventListener('click', (e) => {
+          if (!e.target.classList.contains('touch-btn')) return;
+          
+          const key = e.target.dataset.key;
+          if (!ddr.running) return;
+          
+          // Simular evento de teclado
+          const event = new KeyboardEvent('keydown', { key: key });
+          window.dispatchEvent(event);
+          
+          // Efecto visual al tocar
+          e.target.style.background = 'rgba(255,141,177,0.3)';
+          setTimeout(() => {
+            e.target.style.background = '';
+          }, 100);
+        });
+      }
+    }
+
+    function stopDDR(){ 
+      if(!ddr.running) return; 
+      ddr.running=false; 
+      clearInterval(ddr.spawnInterval); 
+      ddr.spawnInterval=null; 
+      
+      if(ddr.animReq) cancelAnimationFrame(ddr.animReq); 
+      ddr.animReq=null; 
+      
+      // remove remaining notes
+      ddr.notes.forEach(n=>{ 
+        if(n.el) n.el.remove(); 
+      }); 
+      ddr.notes=[]; 
+      
+      if(ddr._keyHandler) window.removeEventListener('keydown', ddr._keyHandler); 
+    }
+
+    document.getElementById('startDDR').addEventListener('click', ()=>{ 
+      SoundSystem.play('popup');
+      startDDR(); 
+    });
+    
+    document.getElementById('finishToFinal').addEventListener('click', ()=>{ 
+      SoundSystem.play('popup');
+      stopDDR(); 
+      show('final'); 
+    });
+
+    function showHearts(){ 
+      const pop = document.createElement('div'); 
+      pop.style.position='fixed'; 
+      pop.style.left = Math.random()*60 + '%'; 
+      pop.style.top = Math.random()*50 + '%'; 
+      pop.style.zIndex=50; 
+      pop.style.pointerEvents='none'; 
+      pop.textContent='💖'; 
+      pop.style.fontSize='28px'; 
+      document.body.appendChild(pop); 
+      setTimeout(()=>pop.remove(),700); 
+    }
+
+    /* Aplicar textos */
+    (function(){ 
+      document.getElementById('author').textContent = CONFIG.author; 
+      document.getElementById('author2').textContent = CONFIG.author; 
+      document.getElementById('biasSpot').textContent = 'Bias'; 
+    })();
+
+    /* Inicializar el juego cuando la página carga */
+    window.addEventListener('DOMContentLoaded', () => {
+      // Detectar si es móvil
+      const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      
+      if (isMobile) {
+        console.log('Dispositivo móvil detectado, activando controles táctiles');
+      }
+      
+      // Inicializar laberinto
+      setTimeout(() => {
+        if (document.getElementById('level1').classList.contains('active')) {
+          initMaze();
+        }
+      }, 100);
+    });
+
+  </script>
+</body>
+</html>
